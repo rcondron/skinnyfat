@@ -114,7 +114,7 @@ async function shareTab({ key, tabId, tabTitle, tabUrl }) {
       return reject(err);
     }
 
-    const bridge = { key, tabId, tabTitle, tabUrl, ws, manualStop: false };
+    const bridge = { key, tabId, tabTitle, tabUrl, ws, manualStop: false, pendingApiPrompts: new Map() };
 
     ws.onopen = () => {
       bridges.set(key, bridge);
@@ -134,6 +134,15 @@ async function shareTab({ key, tabId, tabTitle, tabUrl }) {
       } catch (_) {
         return;
       }
+
+      // ── API prompt from external agent ──
+      if (msg.type === 'api.prompt') {
+        // Forward to content script to inject into the tab
+        chrome.tabs.sendMessage(tabId, { type: 'bridge.fromApi', payload: msg }).catch(() => {});
+        return;
+      }
+
+      // ── Legacy monitor messages ──
       if (msg.from === 'monitor') {
         chrome.tabs.sendMessage(tabId, { type: 'bridge.fromMonitor', payload: msg }).catch(() => {});
       } else if (msg.type === 'error') {
@@ -215,11 +224,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         sendResponse({ ok: true });
         return;
       }
+      // ── Tab message (observed AI response) routed back to server ──
       if (msg.type === 'bridge.fromTab') {
         const tabId = sender.tab && sender.tab.id;
         const bridge = [...bridges.values()].find((b) => b.tabId === tabId);
         if (bridge && bridge.ws.readyState === WebSocket.OPEN) {
-          bridge.ws.send(JSON.stringify(msg.payload));
+          // If this is an api.response (from a prior api.prompt), send it as such
+          if (msg.payload && msg.payload.type === 'api.response') {
+            bridge.ws.send(JSON.stringify(msg.payload));
+          } else {
+            // Legacy: just forward the chat message
+            bridge.ws.send(JSON.stringify(msg.payload));
+          }
         }
         sendResponse({ ok: true });
         return;

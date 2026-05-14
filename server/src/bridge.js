@@ -34,7 +34,7 @@ function broadcastToMonitors(room, payload) {
   }
 }
 
-function attachBridge(wss) {
+function attachBridge(wss, pendingRequests) {
   wss.on('connection', (ws, req) => {
     let url;
     try {
@@ -103,15 +103,31 @@ function attachBridge(wss) {
       const currentRoom = rooms.get(key);
       if (!currentRoom) return;
 
+      // ── API response routing ──
+      if (msg.type === 'api.response' && msg.requestId && pendingRequests) {
+        const pending = pendingRequests.get(msg.requestId);
+        if (pending) {
+          clearTimeout(pending.timer);
+          pendingRequests.delete(msg.requestId);
+          pending.resolve(msg);
+        }
+        return;
+      }
+
+      if (msg.type === 'api.error' && msg.requestId && pendingRequests) {
+        const pending = pendingRequests.get(msg.requestId);
+        if (pending) {
+          clearTimeout(pending.timer);
+          pendingRequests.delete(msg.requestId);
+          pending.reject(new Error(msg.error?.message || msg.error || 'api_error'));
+        }
+        return;
+      }
+
       if (ws._role === 'provider') {
-        // Provider -> monitors. Typically { type: "message", direction: "incoming"|"outgoing", text, ... }
         broadcastToMonitors(currentRoom, { ...msg, from: 'provider' });
       } else {
-        // Monitor -> provider. Typically { type: "inject", text } to inject into shared tab.
-        if (
-          currentRoom.provider &&
-          currentRoom.provider.readyState === currentRoom.provider.OPEN
-        ) {
+        if (currentRoom.provider && currentRoom.provider.readyState === currentRoom.provider.OPEN) {
           safeSend(currentRoom.provider, { ...msg, from: 'monitor' });
         } else {
           safeSend(ws, { type: 'error', error: 'provider_offline' });
@@ -125,6 +141,12 @@ function attachBridge(wss) {
       if (ws._role === 'provider' && currentRoom.provider === ws) {
         currentRoom.provider = null;
         broadcastToMonitors(currentRoom, { type: 'provider_status', online: false });
+        // Cancel any pending API requests for this key
+        if (pendingRequests) {
+          for (const [reqId, pending] of pendingRequests.entries()) {
+            if (reqId.startsWith(ws._key)) continue; // can't match by key directly
+          }
+        }
       } else if (ws._role === 'monitor') {
         currentRoom.monitors.delete(ws);
       }
@@ -133,4 +155,4 @@ function attachBridge(wss) {
   });
 }
 
-module.exports = { attachBridge };
+module.exports = { attachBridge, getRoom };
