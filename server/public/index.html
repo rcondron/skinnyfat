@@ -66,17 +66,49 @@
     </p>
 
     <h3>Messages from provider &rarr; monitors</h3>
+    <p>
+      The extension emits each chat message in the OpenAI Chat Completions
+      shape. Incoming customer messages get <code>role: "user"</code>;
+      outgoing agent messages get <code>role: "assistant"</code>. A
+      <code>bridge</code> field carries metadata about the tab.
+    </p>
 <pre><code>{
-  "type": "message",
-  "direction": "incoming" | "outgoing",
-  "text": "Hello",
-  "ts": 1715600000000
+  "id": "chatcmpl-3f9c1a…",
+  "object": "chat.completion",
+  "created": 1715600000,
+  "model": "chat-bridge",
+  "choices": [
+    {
+      "index": 0,
+      "message": { "role": "user", "content": "Hi, my order is late." },
+      "finish_reason": "stop"
+    }
+  ],
+  "bridge": {
+    "source": "tab",
+    "direction": "incoming",
+    "url": "https://support.example.com/chat/42",
+    "title": "Support chat"
+  },
+  "from": "provider"
 }</code></pre>
 
     <h3>Messages from monitor &rarr; provider (inject into tab)</h3>
+    <p>
+      Monitors can inject text into the shared tab's chat input. The
+      preferred form is a Chat Completions object with an
+      <code>assistant</code> message, but a simple
+      <code>{ type: "inject", text: "…" }</code> is also accepted.
+    </p>
 <pre><code>{
-  "type": "inject",
-  "text": "Auto-reply from monitor"
+  "object": "chat.completion",
+  "choices": [
+    {
+      "index": 0,
+      "message": { "role": "assistant", "content": "Thanks, looking into it now." },
+      "finish_reason": "stop"
+    }
+  ]
 }</code></pre>
 
     <h3>Status events</h3>

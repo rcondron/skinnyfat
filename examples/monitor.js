@@ -16,7 +16,18 @@ const ws = new WebSocket(url);
 ws.on('open', () => {
   console.error(`[monitor] connected to ${url}`);
   setTimeout(() => {
-    ws.send(JSON.stringify({ type: 'inject', text: 'Hello from monitor' }));
+    ws.send(
+      JSON.stringify({
+        object: 'chat.completion',
+        choices: [
+          {
+            index: 0,
+            message: { role: 'assistant', content: 'Hello from monitor' },
+            finish_reason: 'stop',
+          },
+        ],
+      })
+    );
   }, 1000);
 });
 ws.on('message', (raw) => {

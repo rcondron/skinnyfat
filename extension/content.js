@@ -29,20 +29,50 @@
     return 'unknown';
   }
 
+  function randomId(prefix) {
+    const bytes = new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    let s = '';
+    for (const b of bytes) s += b.toString(16).padStart(2, '0');
+    return `${prefix}-${s}`;
+  }
+
+  function roleFromDirection(direction) {
+    if (direction === 'incoming') return 'user';
+    if (direction === 'outgoing') return 'assistant';
+    return 'user';
+  }
+
   function reportMessage(el) {
     if (seen.has(el)) return;
     seen.add(el);
     const text = (el.innerText || '').trim();
     if (!text) return;
-    chrome.runtime.sendMessage({
-      type: 'bridge.fromTab',
-      payload: {
-        type: 'message',
-        direction: classifyDirection(el),
-        text,
-        ts: Date.now(),
+    const direction = classifyDirection(el);
+    const role = roleFromDirection(direction);
+    const created = Math.floor(Date.now() / 1000);
+
+    const payload = {
+      id: randomId('chatcmpl'),
+      object: 'chat.completion',
+      created,
+      model: 'chat-bridge',
+      choices: [
+        {
+          index: 0,
+          message: { role, content: text },
+          finish_reason: 'stop',
+        },
+      ],
+      bridge: {
+        source: 'tab',
+        direction,
+        url: location.href,
+        title: document.title,
       },
-    });
+    };
+
+    chrome.runtime.sendMessage({ type: 'bridge.fromTab', payload });
   }
 
   function scanRoot(root) {
@@ -117,6 +147,20 @@
     return { ok: true };
   }
 
+  function extractInjectText(payload) {
+    if (!payload || typeof payload !== 'object') return null;
+    if (typeof payload.text === 'string') return payload.text;
+    if (Array.isArray(payload.choices) && payload.choices.length > 0) {
+      const c = payload.choices[0];
+      const m = c && (c.message || c.delta);
+      if (m && typeof m.content === 'string') return m.content;
+    }
+    if (payload.message && typeof payload.message.content === 'string') {
+      return payload.message.content;
+    }
+    return null;
+  }
+
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg.type === 'bridge.start') {
       start();
@@ -125,9 +169,9 @@
       stop();
       sendResponse({ ok: true });
     } else if (msg.type === 'bridge.fromMonitor') {
-      const payload = msg.payload || {};
-      if (payload.type === 'inject' && typeof payload.text === 'string') {
-        sendResponse(injectText(payload.text));
+      const text = extractInjectText(msg.payload);
+      if (text != null) {
+        sendResponse(injectText(text));
       } else {
         sendResponse({ ok: false, error: 'unsupported_payload' });
       }
