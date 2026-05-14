@@ -6,7 +6,7 @@ const { WebSocketServer } = require('ws');
 const db = require('./db');
 const { attachBridge, getRoom } = require('./bridge');
 
-const PORT = parseInt(process.env.PORT || '3000', 10);
+const PORT = parseInt(process.env.PORT || '3040', 10);
 const REQUEST_TIMEOUT_MS = parseInt(process.env.REQUEST_TIMEOUT_MS || '180000', 10);
 const MAX_BODY_SIZE = parseInt(process.env.MAX_BODY_SIZE || '50mb', 10);
 

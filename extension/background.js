@@ -1,4 +1,4 @@
-const DEFAULT_SERVER = 'http://localhost:3000';
+const DEFAULT_SERVER = 'http://localhost:3040';
 
 async function getServerUrl() {
   const { serverUrl } = await chrome.storage.local.get('serverUrl');

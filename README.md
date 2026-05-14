@@ -72,14 +72,14 @@ Text-only responses return `content` as a plain string for backward compatibilit
 ```bash
 cd server
 npm install
-npm start  # listens on :3000
+npm start  # listens on :3040
 ```
 
 ### Extension
 
 1. Open `chrome://extensions`, enable Developer Mode
 2. Load `extension/` as an unpacked extension
-3. Click the extension popup → gear icon → set server URL (default: `http://localhost:3000`)
+3. Click the extension popup → gear icon → set server URL (default: `http://localhost:3040`)
 4. Click "Generate new key"
 5. Navigate to a chat site (chatgpt.com, grok.com, claude.ai), create a new chat
 6. Click "Share tab" on the key
@@ -177,7 +177,7 @@ curl -X POST http://localhost:3000/v1/chat/completions \
 
 | Env Var | Default | Description |
 |---|---|---|
-| `PORT` | 3000 | Server listen port |
+| `PORT` | 3040 | Server listen port |
 | `DATA_DIR` | `./data` | SQLite database directory |
 | `REQUEST_TIMEOUT_MS` | 180000 | Max wait time for browser AI response (3 min) |
 | `MAX_BODY_SIZE` | 50mb | Max request body size (for base64 media) |
