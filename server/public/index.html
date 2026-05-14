@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chat Bridge</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<header>
+  <h1>Chat Bridge</h1>
+  <p class="tagline">
+    Generate an API key, share a browser tab from the Chrome extension, and let
+    any client with the key read and inject chat messages over a WebSocket.
+  </p>
+</header>
+
+<main>
+  <section>
+    <h2>How it works</h2>
+    <ol>
+      <li>Call <code>GET /getkey</code> to mint an API key tied to your IP.</li>
+      <li>Install the Chrome extension, add the key, and click
+        <em>Share tab</em> on the page you want to bridge.</li>
+      <li>From any client, open a WebSocket to <code>/ws?key=…&amp;role=monitor</code>
+        to receive messages from the tab and inject your own.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>REST API</h2>
+
+    <article class="endpoint">
+      <h3><span class="method get">GET</span> <code>/getkey</code></h3>
+      <p>Generates a fresh API key, stores it with the caller's IP, and returns it.</p>
+      <h4>Response</h4>
+<pre><code>{
+  "key": "k7Qx…",
+  "ip":  "203.0.113.42"
+}</code></pre>
+      <h4>Example</h4>
+<pre><code>curl https://example.com/getkey</code></pre>
+    </article>
+
+    <article class="endpoint">
+      <h3><span class="method post">POST</span> <code>/checkkey</code></h3>
+      <p>Checks whether a key exists.</p>
+      <h4>Request body</h4>
+<pre><code>{ "key": "k7Qx…" }</code></pre>
+      <h4>Response</h4>
+<pre><code>{ "exists": true }</code></pre>
+      <h4>Example</h4>
+<pre><code>curl -X POST https://example.com/checkkey \
+  -H "Content-Type: application/json" \
+  -d '{"key":"k7Qx…"}'</code></pre>
+    </article>
+  </section>
+
+  <section>
+    <h2>WebSocket bridge</h2>
+    <p>
+      Connect to <code>/ws?key=&lt;key&gt;&amp;role=&lt;provider|monitor&gt;</code>.
+      The Chrome extension connects as <code>provider</code> when sharing a tab.
+      Anyone monitoring the chat connects as <code>monitor</code>.
+      Each key allows at most one provider; monitors are unlimited.
+    </p>
+
+    <h3>Messages from provider &rarr; monitors</h3>
+<pre><code>{
+  "type": "message",
+  "direction": "incoming" | "outgoing",
+  "text": "Hello",
+  "ts": 1715600000000
+}</code></pre>
+
+    <h3>Messages from monitor &rarr; provider (inject into tab)</h3>
+<pre><code>{
+  "type": "inject",
+  "text": "Auto-reply from monitor"
+}</code></pre>
+
+    <h3>Status events</h3>
+<pre><code>{ "type": "connected",       "role": "monitor", "provider_online": true }
+{ "type": "provider_status", "online": false }
+{ "type": "error",           "error": "invalid_key" }</code></pre>
+
+    <h3>Example monitor (Node)</h3>
+<pre><code>import WebSocket from 'ws';
+const ws = new WebSocket('wss://example.com/ws?key=KEY&amp;role=monitor');
+ws.on('message', (raw) =&gt; console.log(JSON.parse(raw.toString())));
+ws.on('open', () =&gt; ws.send(JSON.stringify({ type:'inject', text:'hi' })));</code></pre>
+  </section>
+</main>
+
+<footer>
+  <p>Chat Bridge &middot; self-hosted demo</p>
+</footer>
+</body>
+</html>

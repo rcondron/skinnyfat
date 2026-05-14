@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Chat Bridge</title>
+<link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+<header>
+  <h1>Chat Bridge</h1>
+  <button id="open-options" class="link-btn" title="Settings">&#9881;</button>
+</header>
+
+<section class="server">
+  <span class="muted">Server</span>
+  <span id="server-url" class="server-url">—</span>
+</section>
+
+<section class="actions">
+  <button id="generate-key" class="primary">Generate new key</button>
+  <button id="add-key" class="secondary">Add existing key</button>
+</section>
+
+<section id="add-key-form" class="add-form hidden">
+  <input id="add-key-input" type="text" placeholder="Paste API key" autocomplete="off" />
+  <div class="row">
+    <button id="add-key-cancel" class="secondary">Cancel</button>
+    <button id="add-key-save" class="primary">Save</button>
+  </div>
+  <p id="add-key-error" class="error hidden"></p>
+</section>
+
+<section class="keys">
+  <h2>Your keys</h2>
+  <ul id="key-list" class="key-list"></ul>
+  <p id="empty-state" class="muted hidden">No keys yet. Generate one or add an existing key above.</p>
+</section>
+
+<div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+  <div class="modal-body">
+    <h3 id="confirm-title">Remove key?</h3>
+    <p id="confirm-text">
+      Removing this key cannot be undone. Anyone still using it will lose access to the shared tab.
+    </p>
+    <p class="key-preview"><code id="confirm-key"></code></p>
+    <div class="row">
+      <button id="confirm-cancel" class="secondary">Cancel</button>
+      <button id="confirm-ok" class="danger">Remove</button>
+    </div>
+  </div>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
